@@ -2,7 +2,9 @@
 
 Спецификацията е в `SPEC.md` — тя е източникът на истина. Работим на етапи; не започвай следващ етап без одобрение.
 
-**Текущ етап:** 0 — Setup (в процес)
+**Текущ етап:** 1 — Гардероб (планиране). Етап 0 приет на 2026-12-19.
+
+**Инфраструктура:** Supabase проект `nldgnpcitedbtqmwelup` (свързан с CLI) · Vercel проект `wardrobbed` → https://wardrobbed.vercel.app (засега deploy ръчно с `vercel deploy --prod`; GitHub auto-deploy не е свързан) · GitHub `StiliyanTopalov/wardrobbed.`
 
 ## Структура
 
