@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -18,8 +19,17 @@ import {
   type ItemDraft,
 } from '@/lib/itemDraft';
 import { deleteItem, getItem, setArchived, updateItem, type ItemWithStats } from '@/lib/items';
+import {
+  deleteWear,
+  findTodayWear,
+  logWear,
+  outfitsWithItem,
+  type Outfit,
+  type WearLog,
+} from '@/lib/outfits';
+import { signedUrls } from '@/lib/storage';
 import { costPerWear } from '@/lib/wardrobeFilter';
-import { colors, fontSize, fontWeight, radius, spacing } from '@/theme';
+import { colors, fontSize, fontWeight, layout, radius, spacing } from '@/theme';
 
 const money = (n: number) => `${n.toFixed(2)} лв`;
 
@@ -32,6 +42,9 @@ export default function ItemDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [outfits, setOutfits] = useState<Outfit[]>([]);
+  const [covers, setCovers] = useState<Map<string, string>>(new Map());
+  const [todayWear, setTodayWear] = useState<WearLog | null>(null);
 
   const apply = useCallback((it: ItemWithStats | null) => {
     setItem(it);
@@ -46,8 +59,14 @@ export default function ItemDetailScreen() {
 
   const load = useCallback(
     () =>
-      getItem(id)
-        .then(apply)
+      Promise.all([getItem(id), outfitsWithItem(id), findTodayWear({ itemId: id })])
+        .then(async ([it, os, wear]) => {
+          const paths = os.flatMap((o) => (o.cover_image_path ? [o.cover_image_path] : []));
+          setCovers(await signedUrls('outfit-covers', paths));
+          setOutfits(os);
+          setTodayWear(wear);
+          apply(it);
+        })
         .catch((e: Error) => setError(e.message))
         .finally(() => setLoading(false)),
     [id, apply],
@@ -109,6 +128,72 @@ export default function ItemDetailScreen() {
         </View>
         {item.archived ? <Text style={styles.archived}>Тази дреха е архивирана.</Text> : null}
 
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            {todayWear ? (
+              <Button
+                label="✓ Носена днес — отмени"
+                variant="secondary"
+                loading={busy}
+                onPress={() =>
+                  run(async () => {
+                    await deleteWear(todayWear.id);
+                    await load();
+                  })
+                }
+              />
+            ) : (
+              <Button
+                label="Носих я днес"
+                variant="secondary"
+                loading={busy}
+                onPress={() =>
+                  run(async () => {
+                    await logWear({ outfitId: null, itemIds: [item.id] });
+                    await load();
+                  })
+                }
+              />
+            )}
+          </View>
+          <View style={styles.flex}>
+            <Button label="Създай аутфит" onPress={() => router.push(`/builder?item=${item.id}`)} />
+          </View>
+        </View>
+
+        <Text style={styles.section}>
+          {outfits.length > 0
+            ? `В ${outfits.length} ${outfits.length === 1 ? 'аутфит' : 'аутфита'}`
+            : 'Още не е в аутфит'}
+        </Text>
+        {outfits.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.outfitRow}
+          >
+            {outfits.map((o) => {
+              const cover = o.cover_image_path ? covers.get(o.cover_image_path) : undefined;
+              return (
+                <Pressable
+                  key={o.id}
+                  onPress={() => router.push(`/outfit/${o.id}`)}
+                  style={styles.outfit}
+                >
+                  <View style={styles.outfitCover}>
+                    {cover ? (
+                      <Image source={{ uri: cover }} style={styles.fill} contentFit="cover" />
+                    ) : null}
+                  </View>
+                  <Text style={styles.outfitName} numberOfLines={1}>
+                    {o.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
         <ItemForm state={form} onEdit={onEdit} />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -142,7 +227,6 @@ export default function ItemDetailScreen() {
             }}
           />
         </View>
-        <Text style={styles.muted}>Аутфитите с тази дреха идват в Етап 2.</Text>
       </ScrollView>
 
       {dirty ? (
@@ -192,6 +276,19 @@ const styles = StyleSheet.create({
   statValue: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.text },
   statLabel: { fontSize: fontSize.xs, color: colors.textMuted },
   archived: { fontSize: fontSize.sm, color: colors.warning },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  section: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.text },
+  outfitRow: { gap: spacing.sm },
+  outfit: { width: 96, gap: spacing.xs },
+  outfitCover: {
+    width: 96,
+    aspectRatio: layout.canvasAspect,
+    borderRadius: radius.md,
+    backgroundColor: colors.itemCard,
+    overflow: 'hidden',
+  },
+  outfitName: { fontSize: fontSize.xs, color: colors.text },
+  fill: { width: '100%', height: '100%' },
   actions: { gap: spacing.sm, marginTop: spacing.lg },
   error: { color: colors.danger, fontSize: fontSize.sm },
   muted: { padding: spacing.sm, color: colors.textMuted, fontSize: fontSize.xs },
