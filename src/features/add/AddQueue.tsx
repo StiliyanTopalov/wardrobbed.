@@ -93,10 +93,11 @@ export function AddQueueProvider({ children }: { children: ReactNode }) {
         const base = `${uid}/${entry.id}`;
         const originalImagePath = `${base}/original.${extensionFor(img.original)}`;
         const imagePath = `${base}/cutout.${extensionFor(img.cutout)}`;
-        await Promise.all([
-          uploadImage('items', originalImagePath, img.original),
-          uploadImage('items', imagePath, img.cutout),
-        ]).catch((e: unknown) => {
+        // Последователно, не паралелно — по-щадящо за мобилна мрежа и памет.
+        await (async () => {
+          await uploadImage('items', imagePath, img.cutout);
+          await uploadImage('items', originalImagePath, img.original);
+        })().catch((e: unknown) => {
           throw new Error(`Качване: ${e instanceof Error ? e.message : String(e)}`);
         });
         patch(entry.id, { status: 'tagging', imagePath, originalImagePath });

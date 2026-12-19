@@ -13,12 +13,26 @@ type CacheEntry = { url: string; expiresAt: number };
 const cache = new Map<string, CacheEntry>();
 const key = (bucket: Bucket, path: string) => `${bucket}/${path}`;
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Качване. Пращаме суров ArrayBuffer (не FormData с Blob): iOS Safari понякога
+ * прекъсва multipart качвания с „Load failed“. При мрежов срив (не при отказ от
+ * сървъра) опитваме още 2 пъти.
+ */
 export async function uploadImage(bucket: Bucket, path: string, blob: Blob): Promise<void> {
-  const { error } = await supabase.storage.from(bucket).upload(path, blob, {
-    contentType: blob.type || 'image/jpeg',
-    upsert: true,
-  });
-  if (error) throw error;
+  const body = await blob.arrayBuffer();
+  const contentType = blob.type || 'image/jpeg';
+  for (let attempt = 0; ; attempt++) {
+    const { error } = await supabase.storage
+      .from(bucket)
+      .upload(path, body, { contentType, upsert: true });
+    if (!error) return;
+    // StorageApiError = сървърът отговори (права, размер…) → няма смисъл от повторение.
+    const networkFailure = error.name !== 'StorageApiError';
+    if (!networkFailure || attempt >= 2) throw error;
+    await sleep(800 * (attempt + 1));
+  }
 }
 
 export async function removeFiles(bucket: Bucket, paths: string[]): Promise<void> {
