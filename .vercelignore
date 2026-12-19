@@ -3,4 +3,9 @@ dist
 .expo
 .env
 .env.*
-supabase
+# supabase/functions/_shared се ползва от app-а (таксономия, zod схеми) → не го изключвай
+supabase/migrations
+supabase/.temp
+supabase/.branches
+supabase/config.jsonc
+supabase/README.md
