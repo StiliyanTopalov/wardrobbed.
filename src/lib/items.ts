@@ -39,6 +39,14 @@ export async function getItem(id: string): Promise<ItemWithStats | null> {
   };
 }
 
+/** Дрехи по id (вкл. архивирани) — за аутфити със стари дрехи. */
+export async function getItemsByIds(ids: string[]): Promise<ItemRow[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from('items').select('*').in('id', ids);
+  if (error) throw error;
+  return data;
+}
+
 export async function createItem(args: {
   id: string;
   draft: ItemDraft;

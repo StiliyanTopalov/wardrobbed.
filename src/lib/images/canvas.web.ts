@@ -12,19 +12,19 @@ export type EncodeOptions = {
 
 type Rect = { x: number; y: number; w: number; h: number };
 
-async function loadBitmap(blob: Blob): Promise<ImageBitmap> {
+export async function loadBitmap(blob: Blob): Promise<ImageBitmap> {
   // EXIF ориентацията се прилага (телефонните снимки не излизат завъртени).
   return createImageBitmap(blob, { imageOrientation: 'from-image' });
 }
 
-function canvas(w: number, h: number): HTMLCanvasElement {
+export function canvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c;
 }
 
-function ctx2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
+export function ctx2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Canvas 2D не се поддържа.');
   return ctx;
@@ -60,7 +60,7 @@ function opaqueBounds(bitmap: ImageBitmap): Rect {
   return { x, y, w: Math.min(w, maxX + pad + 1) - x, h: Math.min(h, maxY + pad + 1) - y };
 }
 
-function toBlob(c: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
+export function toBlob(c: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
   return new Promise((resolve, reject) =>
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('Неуспешно кодиране.'))), type, quality),
   );
