@@ -31,10 +31,24 @@ function loadLib(): Promise<typeof Imgly> {
   return libPromise;
 }
 
+/**
+ * iOS Safari има строг лимит на паметта за таб — там ползваме квантизирания
+ * модел (~40 MB вместо ~80 MB). Качеството е малко по-ниско, но не се срива.
+ */
+function isIOS(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
 export async function removeBackground(image: Blob, onProgress?: BgProgress): Promise<Blob> {
-  const lib = await loadLib();
+  const lib = await loadLib().catch((e: unknown) => {
+    throw new Error(`зареждане на библиотеката: ${e instanceof Error ? e.message : String(e)}`);
+  });
   return lib.removeBackground(image, {
-    model: 'isnet_fp16',
+    model: isIOS() ? 'isnet_quint8' : 'isnet_fp16',
     output: { format: 'image/png' },
     progress: (key: string, current: number, total: number) => {
       if (!onProgress || total <= 0) return;

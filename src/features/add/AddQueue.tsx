@@ -96,7 +96,9 @@ export function AddQueueProvider({ children }: { children: ReactNode }) {
         await Promise.all([
           uploadImage('items', originalImagePath, img.original),
           uploadImage('items', imagePath, img.cutout),
-        ]);
+        ]).catch((e: unknown) => {
+          throw new Error(`Качване: ${e instanceof Error ? e.message : String(e)}`);
+        });
         patch(entry.id, { status: 'tagging', imagePath, originalImagePath });
 
         let form: DraftState = { draft: emptyDraft(), meta: {}, userEdited: [] };
@@ -115,6 +117,10 @@ export function AddQueueProvider({ children }: { children: ReactNode }) {
           tagWarning = `AI етикетите не се получиха: ${
             err instanceof TagItemError ? err.message : 'неизвестна грешка'
           } Попълни ги ръчно.`;
+        }
+        if (img.bgError) {
+          const bg = `Фонът не беше махнат (${img.bgError}) — запазва се снимката както е.`;
+          tagWarning = tagWarning ? `${bg} ${tagWarning}` : bg;
         }
         patch(entry.id, { status: 'ready', form, tagWarning });
       } catch (err) {
