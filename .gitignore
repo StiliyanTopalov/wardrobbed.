@@ -1,0 +1,30 @@
+# deps
+node_modules/
+
+# expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# native builds
+android/
+ios/
+*.apk
+*.aab
+
+# env — never commit secrets
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/functions/.env
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# misc
+.DS_Store
+*.log
+.vercel
