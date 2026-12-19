@@ -58,6 +58,7 @@ public/                 index.html шаблон, manifest.json, PWA икони
 - Жестовете в канваса са manual gesture + собствена математика (`startTracking`/`trackMove`): Pinch/Rotation на gesture-handler в web се активират късно. Cover-ът е под нов път при всеки запис (иначе кешираният signed URL показва старото).
 - React lint забранява setState в effect — ползвай "adjust state on prop change" или setState в async callback.
 - **Сигурност:** никакви тайни във frontend-а (само `EXPO_PUBLIC_*` са в bundle-а). Claude/Search/Google ключове → Supabase secrets. RLS на всяка таблица. Buckets са private; файловете са под `{user_id}/...`; показване чрез signed URLs.
+- **Всяка нова таблица в миграция:** `enable row level security` + политики + изричен `grant ... to authenticated`. Този Supabase проект НЕ дава DML права автоматично — без grant заявките връщат „permission denied for table“ още преди RLS.
 - AI отговорите се валидират със zod; несъществуващи `item_id` се изхвърлят. `match_score` се смята в кода.
 - `user_edited_fields` на item никога не се презаписват от AI.
 - Питай преди: платени услуги, големи зависимости, промяна на модела на данните след Етап 1, необратими действия.
