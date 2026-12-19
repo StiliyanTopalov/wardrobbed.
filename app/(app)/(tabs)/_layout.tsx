@@ -1,9 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, View } from 'react-native';
 
-import { useAuth } from '@/lib/auth';
 import { colors, fontSize, layout } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -17,17 +15,6 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 ];
 
 export default function TabsLayout() {
-  const { session, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.text} />
-      </View>
-    );
-  }
-  if (!session) return <Redirect href="/login" />;
-
   return (
     <Tabs
       screenOptions={{

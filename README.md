@@ -48,8 +48,18 @@ Repo-то е свързано с Vercel; всеки push в `main` deploy-ва �
 
 Ръчно: `npm run build:web` и `npx vercel deploy --prod`.
 
+## Edge Functions
+
+```bash
+npm run check:functions     # deno type-check
+npm run deploy:functions    # deploy (JWT се проверява в кода → --no-verify-jwt)
+```
+
+Secrets (веднъж): `ANTHROPIC_API_KEY`, `CLAUDE_MODEL_FAST`, `CLAUDE_MODEL_SMART`, `AI_RATE_LIMIT_PER_HOUR`.
+
 ## Скриптове
 
 - `npm run web` — dev сървър за web
+- `npm test` — unit тестове (Jest)
 - `npm run lint` / `npm run typecheck` / `npm run format`
 - `npm run build:web` — production web build в `dist/`
